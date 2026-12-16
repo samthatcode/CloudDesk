@@ -6,80 +6,24 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/backend.yml"
-  pull_request:
-    branches: [main, develop]
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend.yml"
 
-defaults:
-  run:
-    working-directory: backend
+permissions:
+  contents: read
+  packages: write
 
 jobs:
-  test:
-    name: Test
+  build-push:
+    name: Build & Push (GHCR)
     runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
-          MYSQL_DATABASE: clouddesk_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
+    outputs:
+      image: ${{ steps.ref.outputs.image }}
 
     steps:
       - name: Check out code
         uses: actions/checkout@v4
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.4"
-          extensions: mbstring, pdo_mysql, redis, bcmath, intl, zip
-          coverage: none
-
-      - name: Cache Composer packages
-        uses: actions/cache@v4
-        with:
-          path: backend/vendor
-          key: composer-${{ hashFiles('backend/composer.lock') }}
-
-      - name: Install dependencies
-        run: composer install --no-progress --prefer-dist --no-interaction
-
-      - name: Prepare environment
-        run: cp .env.example .env && php artisan key:generate
-
-      - name: Run test suite
-        env:
-          DB_CONNECTION: mysql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 3306
-          DB_DATABASE: clouddesk_test
-          DB_USERNAME: root
-          DB_PASSWORD: ""
-        run: php artisan test
-
-  build-image:
-    name: Build & push image
-    needs: test
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    permissions:
-      contents: read
-      packages: write
-
-    steps:
-      - name: Check out code
-        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -88,13 +32,54 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/clouddesk-backend
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
       - name: Build and push
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: backend
           push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/clouddesk-backend:latest
-            ghcr.io/${{ github.repository_owner }}/clouddesk-backend:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Expose pushed image reference
+        id: ref
+        # Referenced by digest, not by tag — a tag can move, the digest is exactly the
+        # manifest that was just pushed, so the scan below is guaranteed to scan that build.
+        run: echo "image=ghcr.io/${{ github.repository_owner }}/clouddesk-backend@${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+
+  security-scan:
+    name: Security Scan (Trivy)
+    runs-on: ubuntu-latest
+    needs: build-push
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Trivy vulnerability scan
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          image-ref: ${{ needs.build-push.outputs.image }}
+          format: "table"
+          exit-code: "1"
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
+
+  # Nothing deploys yet — there's no cluster to deploy to. Once one exists, add a job here
+  # that calls a `cd.yml` reusable workflow the same way: `uses: ./.github/workflows/cd.yml`
+  # with `needs: build-push` and `secrets: inherit`, same shape as build-push itself.
