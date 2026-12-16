@@ -1,0 +1,179 @@
+@import 'tailwindcss';
+
+/* Class-based dark mode: toggled by adding/removing `dark` on <html>. See docs/design-system.md §12. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------- */
+/* Design tokens — mirrors docs/design-system.md. Edit the doc first.      */
+/* ---------------------------------------------------------------------- */
+
+:root {
+  /* Neutral scale (cool slate) */
+  --gray-0: 255 255 255;
+  --gray-50: 248 249 251;
+  --gray-100: 241 243 246;
+  --gray-200: 229 232 238;
+  --gray-300: 209 213 222;
+  --gray-400: 165 171 184;
+  --gray-500: 124 131 147;
+  --gray-600: 92 99 115;
+  --gray-700: 66 72 87;
+  --gray-800: 42 46 58;
+  --gray-900: 24 27 36;
+  --gray-950: 14 16 22;
+
+  /* Brand accent — indigo */
+  --brand-50: 238 239 255;
+  --brand-100: 224 226 255;
+  --brand-200: 195 199 255;
+  --brand-300: 157 160 255;
+  --brand-400: 122 118 255;
+  --brand-500: 91 82 247;
+  --brand-600: 73 61 219;
+  --brand-700: 58 47 181;
+  --brand-800: 45 37 140;
+  --brand-900: 36 31 104;
+
+  /* Semantic hues */
+  --green-500: 34 173 110;
+  --green-600: 25 143 92;
+  --green-50: 234 250 242;
+
+  --amber-500: 217 143 22;
+  --amber-600: 180 113 12;
+  --amber-50: 253 244 227;
+
+  --red-500: 222 70 70;
+  --red-600: 190 47 47;
+  --red-50: 253 236 236;
+
+  --blue-500: 43 127 226;
+  --blue-600: 29 103 194;
+  --blue-50: 231 243 253;
+
+  /* Semantic tokens — light theme (default) */
+  --bg-app: var(--gray-50);
+  --bg-surface: var(--gray-0);
+  --bg-surface-2: var(--gray-100);
+  --bg-inset: var(--gray-100);
+
+  --border-subtle: var(--gray-200);
+  --border-default: var(--gray-300);
+  --border-strong: var(--gray-400);
+
+  --text-primary: var(--gray-900);
+  --text-secondary: var(--gray-600);
+  --text-tertiary: var(--gray-500);
+  --text-disabled: var(--gray-400);
+  --text-on-brand: var(--gray-0);
+
+  --brand: var(--brand-500);
+  --brand-hover: var(--brand-600);
+  --brand-active: var(--brand-700);
+  --brand-subtle: var(--brand-50);
+
+  --success: var(--green-600);
+  --success-subtle: var(--green-50);
+  --warning: var(--amber-600);
+  --warning-subtle: var(--amber-50);
+  --danger: var(--red-600);
+  --danger-subtle: var(--red-50);
+  --info: var(--blue-600);
+  --info-subtle: var(--blue-50);
+
+  /* Modal/drawer scrim — same dark overlay in both themes, see design-system.md §11 Modal. */
+  --overlay: var(--gray-950);
+}
+
+:root.dark {
+  --bg-app: var(--gray-950);
+  --bg-surface: var(--gray-900);
+  --bg-surface-2: var(--gray-800);
+  --bg-inset: var(--gray-800);
+
+  --border-subtle: var(--gray-800);
+  --border-default: var(--gray-700);
+  --border-strong: var(--gray-600);
+
+  --text-primary: var(--gray-50);
+  --text-secondary: var(--gray-400);
+  --text-tertiary: var(--gray-500);
+  --text-disabled: var(--gray-600);
+  --text-on-brand: var(--gray-0);
+
+  --brand: var(--brand-400);
+  --brand-hover: var(--brand-300);
+  --brand-active: var(--brand-200);
+  --brand-subtle: 38 35 69;
+
+  --success: var(--green-500);
+  --success-subtle: 20 42 34;
+  --warning: var(--amber-500);
+  --warning-subtle: 46 36 16;
+  --danger: var(--red-500);
+  --danger-subtle: 48 24 24;
+  --info: var(--blue-500);
+  --info-subtle: 18 34 54;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Tailwind theme mapping — exposes the tokens above as utilities:         */
+/* bg-app, bg-surface, text-primary, border-subtle, bg-brand, etc.         */
+/* ---------------------------------------------------------------------- */
+
+@theme inline {
+  --color-app: rgb(var(--bg-app));
+  --color-surface: rgb(var(--bg-surface));
+  --color-surface-2: rgb(var(--bg-surface-2));
+  --color-inset: rgb(var(--bg-inset));
+
+  --color-subtle: rgb(var(--border-subtle));
+  --color-default: rgb(var(--border-default));
+  --color-strong: rgb(var(--border-strong));
+
+  --color-primary: rgb(var(--text-primary));
+  --color-secondary: rgb(var(--text-secondary));
+  --color-tertiary: rgb(var(--text-tertiary));
+  --color-disabled: rgb(var(--text-disabled));
+  --color-on-brand: rgb(var(--text-on-brand));
+
+  --color-brand: rgb(var(--brand));
+  --color-brand-hover: rgb(var(--brand-hover));
+  --color-brand-active: rgb(var(--brand-active));
+  --color-brand-subtle: rgb(var(--brand-subtle));
+
+  --color-success: rgb(var(--success));
+  --color-success-subtle: rgb(var(--success-subtle));
+  --color-warning: rgb(var(--warning));
+  --color-warning-subtle: rgb(var(--warning-subtle));
+  --color-danger: rgb(var(--danger));
+  --color-danger-subtle: rgb(var(--danger-subtle));
+  --color-info: rgb(var(--info));
+  --color-info-subtle: rgb(var(--info-subtle));
+  --color-overlay: rgb(var(--overlay));
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Base element styles                                                    */
+/* ---------------------------------------------------------------------- */
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  background: rgb(var(--bg-app));
+  color: rgb(var(--text-primary));
+  color-scheme: light;
+}
+
+:root.dark body {
+  color-scheme: dark;
+}
+
+*:focus-visible {
+  outline: 2px solid rgb(var(--brand-400));
+  outline-offset: 2px;
+}

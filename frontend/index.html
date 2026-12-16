@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CloudDesk</title>
+    <script>
+      // Applied before Vue mounts, so there is no flash of the wrong theme on load.
+      // Keep in sync with src/stores/theme.js (storage key + light/dark/system modes).
+      (function () {
+        var mode = localStorage.getItem('cloudesk:theme') || 'system'
+        var isDark =
+          mode === 'dark' ||
+          (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', isDark)
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
