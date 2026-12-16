@@ -11,6 +11,7 @@ use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Controllers\OrganizationSettingsController;
 use App\Http\Controllers\NavigationController;
 use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\PlatformAdminController;
 use App\Http\Controllers\PortalAuthController;
 use App\Http\Controllers\PortalTicketController;
 use App\Http\Controllers\ReportController;
@@ -88,6 +89,13 @@ Route::middleware(['auth:sanctum', 'organization.context'])->group(function () {
 
 // Landlord area: no organization.context here, since the platform admin belongs to none.
 Route::middleware(['auth:sanctum', 'platform.admin'])->prefix('admin')->group(function () {
+    Route::get('/dashboard', [PlatformAdminController::class, 'dashboard']);
+    Route::get('/settings', [PlatformAdminController::class, 'settings']);
+
+    Route::get('/users', [PlatformAdminController::class, 'listUsers']);
+    Route::post('/users', [PlatformAdminController::class, 'promoteUser']);
+    Route::delete('/users/{user}', [PlatformAdminController::class, 'revokeUser']);
+
     Route::get('/organizations', [OrganizationController::class, 'listOrganizations']);
     Route::post('/organizations', [OrganizationController::class, 'createOrganization']);
 });

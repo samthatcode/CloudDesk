@@ -4,19 +4,16 @@ namespace App\Mail;
 
 use App\Models\OrganizationUser;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class OrganizationInviteMail extends Mailable
+class OrganizationInviteMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    /**
-     * Sent synchronously (not queued) — QUEUE_CONNECTION is redis in this app, and an invite
-     * with no queue worker running would otherwise just sit unsent with no visible error.
-     */
     public function __construct(
         public OrganizationUser $membership,
         public string $link,

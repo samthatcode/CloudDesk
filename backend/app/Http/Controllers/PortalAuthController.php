@@ -35,7 +35,7 @@ class PortalAuthController extends Controller
             $link = $organization->tenantUrl("/portal/verify/{$customer->login_token}");
 
             try {
-                Mail::to($customer->email)->send(new CustomerLoginLinkMail($customer, $link));
+                Mail::to($customer->email)->queue(new CustomerLoginLinkMail($customer, $link));
             } catch (Throwable $e) {
                 report($e);
             }

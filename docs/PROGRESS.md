@@ -731,12 +731,59 @@ ran). `npm run build` clean. Manual `curl`-based smoke test of the full subdomai
 login, cross-tenant login rejection, permission-filtered `/sidebar` response for a viewer,
 landlord org creation.
 
+## Toast notifications, real mail, customer portal (done 2026-12-16)
+
+- **Toast notifications:** `useToastStore` (push/dismiss, auto-dismiss after 4s) +
+  `ToastContainer.vue` (fixed top-right, mounted globally in `App.vue`). A generic axios response
+  interceptor in `src/lib/api.js` fires a toast for every successful mutating request, except a
+  `SKIP_GENERIC_TOAST` list of auth/portal paths that already show their own specific toast
+  (login/logout/register/verify) wired directly into the relevant store actions.
+- **Clipboard fix:** `navigator.clipboard` is `undefined` outside a secure context, and this app
+  runs on plain `http://*.cloud_desk.test` — the existing invite/org-login copy buttons were
+  silently failing. `src/lib/clipboard.js` falls back to a hidden-textarea + `execCommand('copy')`.
+  The copy-link banners themselves are unchanged (deliberately kept as the permanent fallback
+  alongside email, not replaced by it).
+- **Real mail driver:** `mailpit` service added to `docker-compose.yml` (SMTP :1025, web UI
+  :8025). `MAIL_MAILER=smtp` against it in dev. `Organization::tenantUrl()` builds invite/login
+  links on the org's own subdomain. `OrganizationInviteMail` and `CustomerLoginLinkMail` implement
+  `ShouldQueue` and are dispatched with `->queue()` — backed by the **already-running local Redis**
+  (Homebrew `redis-server` on 6379; a `redis:7` container was tried first but hit a port conflict,
+  so there's no redis service in `docker-compose.yml`). Verified end-to-end by hand: queuing a
+  login-link mail landed it in Redis's `clouddesk-database-queues:default` list, `php artisan
+  queue:work --once` drained it, and Mailpit received the real SMTP message. A worker process
+  must be running (`php artisan queue:work`) for this mail to ever send — that's the first real
+  background process this app needs, and a natural first thing to containerize/manage via k8s.
+- **Customer portal, backend:** passwordless magic-link auth via a new `customer` Sanctum/session
+  guard (`config/auth.php`) — `Customer` now implements `Authenticatable`. New
+  `EnsureCustomerPortalTenant` middleware (alias `customer.tenant`) resolves the tenant from host
+  for every portal route. `PortalAuthController` (`requestLink`/`verify`/`logout`/`me`) never
+  reveals whether an email matched a customer, issues a 15-minute single-use token.
+  `PortalTicketController` scopes everything to `$customer->tickets()` and filters messages to
+  `type = 'reply'` only — `internal_note` rows never reach a customer. New
+  `tests/Feature/CustomerPortalTest.php` (4 tests: no-enumeration, full verify→list→create flow +
+  single-use token, cross-customer ticket/note isolation, cross-tenant session rejection).
+- **Customer portal, frontend:** separate `usePortalAuthStore` (own identity, same session-cookie
+  mechanism, never touches staff auth) + `PortalLoginView`, `PortalVerifyView`, `PortalLayout`,
+  `PortalTicketsListView` (list + new-ticket modal), `PortalTicketDetailView` (detail + reply
+  form) — reusing `Pagination`/`TicketStatusBadge`/`EmptyState`/`Modal` from the staff UI. Router's
+  `beforeEach` exits immediately for `meta.portal` routes, same pattern as `AcceptInviteView`'s ad
+  hoc flow.
+- **Platform-admin placeholders replaced with real pages:** `PlatformAdminController`
+  (`dashboard`, `settings`, `listUsers`/`promoteUser`/`revokeUser`) + `GET /admin/dashboard`,
+  `GET /admin/settings`, `GET|POST /admin/users`, `DELETE /admin/users/{user}`.
+  `AdminDashboardView.vue` (org/ticket/admin counts + recent organizations),
+  `PlatformUsersView.vue` (grant/revoke platform-admin access by email, self-revoke blocked),
+  `PlatformSettingsView.vue` (read-only system info: central domain, mail/queue driver, PHP/Laravel
+  version). New `tests/Feature/PlatformAdminTest.php` (7 tests).
+
+**Verification:** full backend suite — `php artisan test` — **56/56 passing**. `vite build` clean
+for both the portal views and the new admin views. Queue→mail flow confirmed by hand per above.
+
 ## Next Steps
 
-- Decide the customer portal's authentication model before any customer-facing frontend work
-  starts, since none exists on the backend yet (`Customer` is a plain record, not a `User`).
-- Wire up a real mail driver before invites (or anything else user-facing) depend on email.
 - Do a real visual smoke test of the whole application in an actual browser — every verification
-  so far (this session included) has been `curl`/build/test-based, never an actual rendered page.
-- The platform-admin area's other placeholders (`admin-dashboard`, `admin-users`,
-  `admin-settings`) are still `ComingSoonView` — only `admin-organizations` was built this pass.
+  so far has been `curl`/build/test-based, never an actual rendered page.
+- No frontend test suite exists yet (backend has 56 passing tests; frontend has none).
+- **Nothing else on the application side is outstanding.** From here the open work is
+  infrastructure: containerizing the backend/frontend/queue-worker, CI, a deployment target,
+  reverse proxy + TLS for real domains, logging/monitoring, and backups — none of which exist yet.

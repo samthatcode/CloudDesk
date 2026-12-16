@@ -151,16 +151,17 @@ class OrganizationMemberController extends Controller
     }
 
     /**
-     * Mail delivery failing (an unreachable SMTP catcher in dev, a misconfigured provider in
-     * prod) must never break the invite itself — the token/copy-link path above already covers
-     * that case, so this only logs rather than letting the exception bubble into the response.
+     * Queued (OrganizationInviteMail implements ShouldQueue) — dispatch failing (redis
+     * unreachable) must never break the invite itself, so this only logs rather than letting
+     * the exception bubble into the response. The token/copy-link path above is the fallback
+     * if the mail never actually gets delivered once queued.
      */
     private function sendInviteMail(OrganizationUser $membership, Organization $organization): void
     {
         $link = $organization->tenantUrl("/accept-invite/{$membership->invitation_token}");
 
         try {
-            Mail::to($membership->user->email)->send(new OrganizationInviteMail($membership, $link));
+            Mail::to($membership->user->email)->queue(new OrganizationInviteMail($membership, $link));
         } catch (Throwable $e) {
             report($e);
         }

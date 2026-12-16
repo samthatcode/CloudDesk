@@ -97,7 +97,7 @@ const routes = [
       {
         path: '',
         name: 'admin-dashboard',
-        component: () => import('@/views/ComingSoonView.vue'),
+        component: () => import('@/views/admin/AdminDashboardView.vue'),
         meta: { title: 'Platform Admin Dashboard' },
       },
       {
@@ -109,13 +109,13 @@ const routes = [
       {
         path: 'users',
         name: 'admin-users',
-        component: () => import('@/views/ComingSoonView.vue'),
+        component: () => import('@/views/admin/PlatformUsersView.vue'),
         meta: { title: 'Platform Users' },
       },
       {
         path: 'settings',
         name: 'admin-settings',
-        component: () => import('@/views/ComingSoonView.vue'),
+        component: () => import('@/views/admin/PlatformSettingsView.vue'),
         meta: { title: 'Platform Settings' },
       },
       {
